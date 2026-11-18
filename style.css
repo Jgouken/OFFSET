@@ -39,6 +39,7 @@ body::-webkit-scrollbar {
     max-height: 80vh;
     max-width: 112vh;
     width: 80vw;
+    user-select: none;
 
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -59,6 +60,7 @@ body::-webkit-scrollbar {
     font-size: 1.25rem;
     color: #0f172a;
     border-radius: 6px;
+    user-select: none;
     transition: all 0.2s ease-in-out;
 }
 
@@ -107,6 +109,8 @@ body::-webkit-scrollbar {
     position: relative;
     transform: none;
     z-index: 30;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .redraw {
@@ -131,6 +135,7 @@ body::-webkit-scrollbar {
     box-shadow: 0 8px 24px rgba(2, 6, 23, 0.2);
     cursor: pointer;
     transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    -webkit-touch-callout: none;
 }
 
 .show-hint {
@@ -273,7 +278,7 @@ body::-webkit-scrollbar {
     border: none;
     border-radius: 6px;
     box-shadow: 0 8px 24px rgba(2, 6, 23, 0.2);
-    
+
     transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.25s ease;
 }
 
@@ -304,7 +309,8 @@ body::-webkit-scrollbar {
         font-size: 1rem;
     }
 
-    .centered-streaks, .mode-selector {
+    .centered-streaks,
+    .mode-selector {
         top: 84vh;
     }
 
