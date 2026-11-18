@@ -489,6 +489,8 @@ function findSets() {
 function revealDarkCards(cellIndexes, { stepDelay = 140, pauseDuration = 500, manageButtons = true } = {}) {
     if (!isDark()) return
     disableButtons(true);
+    const grid = document.getElementById("inner-grid")
+    const gridRect = grid.getBoundingClientRect()
     const spots = cellIndexes.map((cellIndex) => {
         const cell = getCell(cellIndex)
         const rect = cell.getBoundingClientRect()
@@ -496,9 +498,9 @@ function revealDarkCards(cellIndexes, { stepDelay = 140, pauseDuration = 500, ma
         spotlight.removeAttribute("id")
         spotlight.removeAttribute("onclick")
         Object.assign(spotlight.style, {
-            position: "fixed",
-            left: `${rect.left}px`,
-            top: `${rect.top}px`,
+            position: "absolute",
+            left: `${rect.left - gridRect.left}px`,
+            top: `${rect.top - gridRect.top}px`,
             width: `${rect.width}px`,
             height: `${rect.height}px`,
             margin: "0",
@@ -507,7 +509,7 @@ function revealDarkCards(cellIndexes, { stepDelay = 140, pauseDuration = 500, ma
             pointerEvents: "none",
             transition: "none",
         })
-        document.body.appendChild(spotlight)
+        grid.appendChild(spotlight)
         return spotlight
     })
 
