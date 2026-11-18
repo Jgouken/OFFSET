@@ -775,7 +775,7 @@ function updateTextOnlyMode(enabled) {
                 }
             }
             const replacements = [
-                { id: 'rules-objective', text: 'The objective of the game is to find sets of three cards where each character in a position is either all the same or all different.' },
+                { id: 'rules-objective', text: 'To play, pick any 3 cards and check each of the 4 characters one by one. For every single attribute represented by a character, that attribute across the 3 cards must be either all the same (ex. all the same number) or all different (ex. 1, 2, and 3).<br><br>If 2 cards match in one attribute and other other does not, then those 3 cards are not a Set.' },
                 { id: 'rules-each-card', text: 'Each card has 4 characters:' },
                 { id: 'rules-these-cards', text: 'These cards have all different letters and numbers.' },
                 { id: 'rules-color-sentence', text: 'The second letter is the same and all of the other letters and numbers are different.' },
@@ -1149,12 +1149,12 @@ async function showRules() {
                 <span class="toggle-label">Show Counters</span>
             </label>
         </div>
-    <p id="rules-objective">The objective of the game is to find sets of three cards where each attribute is either all the same or all different.</p>
+    <p id="rules-objective">To play, pick any 3 cards and check each of the 4 attributes one by one. For every single attribute, that attribute across the 3 cards must be either all the same (ex. all the same color) or all different (ex. red, green, and purple).<br><br>If 2 cards match in one attribute and other other does not, then those 3 cards are not a Set.</p>
     <p id="rules-each-card">Each card has 4 attributes:</p>
     <ul id="attribute-list">
         <li><strong>Shape:</strong> Diamond, Squiggle, or Oval</li>
         <li><strong>Color:</strong> Red, Green, or Purple</li>
-        <li><strong>Shade:</strong> Empty, Striped, or Filled</li>
+        <li><strong>Fill:</strong> Empty, Striped, or Filled</li>
         <li><strong>Number:</strong> 1, 2, or 3 shapes</li>
     </ul>
 
@@ -1171,19 +1171,25 @@ async function showRules() {
     <h2>Examples of Sets</h2>
     <p>The challenge of the game is that sets can look very different from each other. Remember: <strong>EACH</strong>
         attribute needs to be either all the same or all different.</p>
-    <p id="rules-these-cards">These cards are all different in all 4 attributes.</p>
+    <p id="rules-these-cards">These cards are different in all 4 attributes.</p>
     <div class="example-set">
         <img src="${darkMode ? " dark" : ""}cards/ors3.png" alt="${generateAltFromCardString('ors3')}">
         <img src="${darkMode ? " dark" : ""}cards/dgf1.png" alt="${generateAltFromCardString('dgf1')}">
         <img src="${darkMode ? " dark" : ""}cards/spe2.png" alt="${generateAltFromCardString('spe2')}">
     </div>
-    <p id="rules-color-sentence">The color attribute is the same and all of the other 3 attributes are different.</p>
+    <p id="rules-color-sentence">The 'color' attribute is the same, and all of the other 3 attributes are different.</p>
     <div class="example-set">
         <img src="${darkMode ? " dark" : ""}cards/drs1.png" alt="${generateAltFromCardString('drs1')}">
         <img src="${darkMode ? " dark" : ""}cards/srf2.png" alt="${generateAltFromCardString('srf2')}">
         <img src="${darkMode ? " dark" : ""}cards/ore3.png" alt="${generateAltFromCardString('ore3')}">
     </div>
-    <p id="rules-shape-sentence">The amount of shapes on each card is different and all of the other 3 attributes are the same.</p>
+    <p id="rules-color-sentence">2 of the attributes are the same, and the other 2 attributes are different.</p>
+    <div class="example-set">
+        <img src="${darkMode ? " dark" : ""}cards/drs1.png" alt="${generateAltFromCardString('drs1')}">
+        <img src="${darkMode ? " dark" : ""}cards/dgf1.png" alt="${generateAltFromCardString('dgf1')}">
+        <img src="${darkMode ? " dark" : ""}cards/dpe1.png" alt="${generateAltFromCardString('dpe1')}">
+    </div>
+    <p id="rules-shape-sentence">3 attributes are the same, and the other one is different.</p>
     <div class="example-set">
         <img src="${darkMode ? " dark" : ""}cards/spf1.png" alt="${generateAltFromCardString('spf1')}">
         <img src="${darkMode ? " dark" : ""}cards/spf2.png" alt="${generateAltFromCardString('spf2')}">
@@ -1196,6 +1202,14 @@ async function showRules() {
             alt="${generateAltFromCardString('dge2')}">
         <img style="border: 2px solid #ff0000ff;" src="${darkMode ? " dark" : ""}cards/spe3.png"
             alt="${generateAltFromCardString('spe3')}">
+    </div>
+    <p id="rules-not-set">This is also not a set.</p>
+    <div class="example-set">
+        <img style="border: 2px solid #ff0000ff;" src="${darkMode ? " dark" : ""}cards/sre1.png" alt="${generateAltFromCardString('sre1')}">
+        <img style="border: 2px solid #ff0000ff;" src="${darkMode ? " dark" : ""}cards/sge2.png"
+            alt="${generateAltFromCardString('sge2')}">
+        <img style="border: 2px solid #ff0000ff;" src="${darkMode ? " dark" : ""}cards/sre3.png"
+            alt="${generateAltFromCardString('sre3')}">
     </div>
 
     <p>This version of the game will always check for at least 1 set on the board and will
