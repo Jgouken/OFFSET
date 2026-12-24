@@ -34,7 +34,7 @@ body::-webkit-scrollbar {
     left: 50%;
     top: 51vh;
     transform: translate(-50%, -50%);
-    gap: 8px;
+    gap: 0px;
     padding: 8px;
     max-height: 80vh;
     max-width: 112vh;
@@ -46,22 +46,22 @@ body::-webkit-scrollbar {
     grid-template-rows: repeat(4, 1fr);
     box-sizing: border-box;
     border-radius: 8px;
-    box-shadow: 0 6px 18px rgba(2, 6, 23, 0.08);
     transition: all 0.2s ease-in-out;
     background-size: 1000% 1000%;
 }
 
 .cell {
+    box-sizing: border-box;
     background: white;
-    border: 1px solid var(--cell-border);
+    border: 4px solid var(--cell-border);
+    border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 1.25rem;
     color: #0f172a;
-    border-radius: 6px;
     user-select: none;
-    transition: all 0.2s ease-in-out;
+    transition: all 0.1s ease-in-out;
 }
 
 .cell:hover {
@@ -69,7 +69,8 @@ body::-webkit-scrollbar {
 }
 
 .cell:active {
-    transform: scale(1.05);
+    transform: scale(.95);
+    transition: all 0.1s ease-in-out;
     box-shadow: 0 8px 24px rgba(2, 6, 23, 0.12);
 }
 
@@ -136,6 +137,9 @@ body::-webkit-scrollbar {
     cursor: pointer;
     transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
     -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
 }
 
 .show-hint {

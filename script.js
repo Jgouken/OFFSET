@@ -97,10 +97,30 @@ function readStoredArray(key) {
     }
 }
 
+const cardSet = new Set(cards)
+
+function normalizeSavedBoard(savedCards) {
+    const activeCards = [...new Set(savedCards.filter(card => cardSet.has(card)))].slice(0, 12)
+    if (activeCards.length < 12) {
+        const remainingCards = shuffleDeck(cards.filter(card => !activeCards.includes(card)))
+        activeCards.push(...remainingCards.slice(0, 12 - activeCards.length))
+    }
+    return activeCards
+}
+
+function normalizeDeck(deckCards, excludedCards) {
+    const excluded = new Set(excludedCards)
+    const availableDeck = [...new Set(deckCards)].filter(card => cardSet.has(card) && !excluded.has(card))
+    const availableSet = new Set(availableDeck)
+    const missingCards = cards.filter(card => !excluded.has(card) && !availableSet.has(card))
+    return availableDeck.concat(shuffleDeck(missingCards))
+}
+
 var starting = true
 var savedBoard = readStoredArray("board")
+if (savedBoard !== null) savedBoard = normalizeSavedBoard(savedBoard)
 var savedDeck = readStoredArray("deck")
-var deck = savedDeck !== null ? savedDeck : shuffleDeck([...cards].filter(c => !savedBoard || !savedBoard.includes(c)))
+var deck = normalizeDeck(savedDeck !== null ? savedDeck : shuffleDeck([...cards]), savedBoard || [])
 var board = []
 var selected = []
 var sets = []
@@ -125,6 +145,7 @@ function persistGameState() {
 }
 
 function ensureDeckHas(minCards, excludedCards = board) {
+    deck = normalizeDeck(deck, excludedCards)
     if (deck.length >= minCards) return
 
     const availableCards = cards.filter(c => !excludedCards.includes(c) && !deck.includes(c))
@@ -194,7 +215,7 @@ function toggleDarkMode(check = false) {
 
     for (let i = 0; i < 12; i++) {
         getCell(i).style.background = darkMode ? "#333333" : "white"
-        getCell(i).style.border = `1px solid ${darkMode ? "var(--dark-cell-border)" : "var(--cell-border)"}`
+        getCell(i).style.borderColor = darkMode ? "var(--dark-cell-bg)" : "var(--cell-border)"
         if (board.length > 0) setCell(i, board[i])
     }
     if (board.length < 1) redrawGame(false)
@@ -222,6 +243,7 @@ async function setCards() {
         }
     } else {
         board = []
+        ensureDeckHas(12, board)
         for (let i = 0; i < 12; i++) {
             let card = deck.shift()
             board.push(card)
@@ -314,11 +336,10 @@ function clickedCell(cell) {
     if (selected.length > 2 || !selectable) return;
     if (selected.includes(cell)) {
         selected.splice(selected.indexOf(cell), 1)
-        getCell(cell).style.border = `1px solid ${darkMode ? "var(--dark-cell-border)" : "var(--cell-border)"}`;
+        getCell(cell).style.borderColor = darkMode ? "var(--dark-cell-bg)" : "var(--cell-border)";
     } else {
         selected.push(cell)
-        getCell(cell).style.border = `10px solid ${darkMode ? "var(--dark-cell-border)" : "var(--cell-border)"}`;
-        getCell(cell).style.borderColor = "#0084ffff";
+        getCell(cell).style.borderColor = "#0084ff";
     }
 
     if (selected.length == 3) {
@@ -411,9 +432,9 @@ function clickedCell(cell) {
             }
 
             selected.forEach(c => {
-                getCell(c).style.border = "10px solid red";
+                getCell(c).style.borderColor = "red";
                 setTimeout(() => {
-                    getCell(c).style.border = `1px solid ${darkMode ? "var(--dark-cell-border)" : "var(--cell-border)"}`;
+                    getCell(c).style.borderColor = darkMode ? "var(--dark-cell-bg)" : "var(--cell-border)";
                 }, 250);
             })
 
@@ -489,31 +510,37 @@ function findSets() {
 function revealDarkCards(cellIndexes, { stepDelay = 140, pauseDuration = 500, manageButtons = true } = {}) {
     if (!isDark()) return
     disableButtons(true);
-    const grid = document.getElementById("inner-grid")
-    const gridRect = grid.getBoundingClientRect()
     const spots = cellIndexes.map((cellIndex) => {
         const cell = getCell(cellIndex)
-        const rect = cell.getBoundingClientRect()
         const spotlight = cell.cloneNode(true)
         spotlight.removeAttribute("id")
         spotlight.removeAttribute("onclick")
+        spotlight.removeAttribute("role")
+        spotlight.removeAttribute("aria-label")
+        spotlight.removeAttribute("title")
+        spotlight.setAttribute("aria-hidden", "true")
+        spotlight.tabIndex = -1
         Object.assign(spotlight.style, {
-            position: "absolute",
-            left: `${rect.left - gridRect.left}px`,
-            top: `${rect.top - gridRect.top}px`,
-            width: `${rect.width}px`,
-            height: `${rect.height}px`,
+            position: "fixed",
             margin: "0",
             boxSizing: "border-box",
-            zIndex: "26",
+            zIndex: "10000",
             pointerEvents: "none",
             transition: "none",
+            filter: "brightness(1.35)",
+            boxShadow: "0 0 24px 8px rgba(255, 244, 190, 0.9)",
         })
-        grid.appendChild(spotlight)
-        return spotlight
+        const rect = cell.getBoundingClientRect()
+        Object.assign(spotlight.style, {
+            left: `${rect.left}px`,
+            top: `${rect.top}px`,
+            width: `${rect.width}px`,
+            height: `${rect.height}px`,
+        })
+        document.body.appendChild(spotlight)
+        return { cell, element: spotlight }
     })
 
-    const maxRadius = 200
     const openDuration = 350
     const closeDuration = 350
     const openedAt = spots.map((_, index) => index * stepDelay)
@@ -521,11 +548,18 @@ function revealDarkCards(cellIndexes, { stepDelay = 140, pauseDuration = 500, ma
     const startedAt = performance.now()
     const draw = (now) => {
         const elapsed = now - startedAt
-        spots.forEach((element, index) => {
+        spots.forEach(({ cell, element }, index) => {
+            const rect = cell.getBoundingClientRect()
+            element.style.left = `${rect.left}px`
+            element.style.top = `${rect.top}px`
+            element.style.width = `${rect.width}px`
+            element.style.height = `${rect.height}px`
+
             const openProgress = Math.min(Math.max((elapsed - openedAt[index]) / openDuration, 0), 1)
             const closeProgress = Math.min(Math.max((elapsed - closeAt - index * stepDelay) / closeDuration, 0), 1)
             const easeOut = 1 - Math.pow(1 - openProgress, 3)
             const easeIn = Math.pow(1 - closeProgress, 3)
+            const maxRadius = Math.hypot(rect.width, rect.height) / 1.5
             const radius = Math.max(0.1, maxRadius * easeOut * easeIn)
             const mask = `radial-gradient(circle ${radius}px at 50% 50%, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 40%, rgba(0,0,0,0) 75%)`
             element.style.mask = mask
@@ -534,7 +568,7 @@ function revealDarkCards(cellIndexes, { stepDelay = 140, pauseDuration = 500, ma
 
         if (elapsed < closeAt + (spots.length - 1) * stepDelay + closeDuration) requestAnimationFrame(draw)
         else {
-            spots.forEach((element) => element.remove())
+            spots.forEach(({ element }) => element.remove())
             if (manageButtons) disableButtons(false);
         }
     }
@@ -575,15 +609,15 @@ async function showSets(event) {
                 setScreenDimmed(true, set);
                 set.forEach((c, cardIndex) => {
                     setTimeout(() => {
-                        getCell(c).style.border = "10px solid green";
+                        getCell(c).style.borderColor = "green";
                     }, cardIndex * 100);
                 });
                 await delay(750);
                 set.forEach((c) => {
                     if (!selected.includes(c)) {
-                        getCell(c).style.border = `1px solid ${darkMode ? "var(--dark-cell-border)" : "var(--cell-border)"}`;
+                        getCell(c).style.borderColor = darkMode ? "var(--dark-cell-bg)" : "var(--cell-border)";
                     } else {
-                        getCell(c).style.border = "10px solid #0084ffff";
+                        getCell(c).style.borderColor = "#0084ff";
                     }
                 });
             }
@@ -598,13 +632,13 @@ async function showSets(event) {
             setToShow.forEach(c => {
                 const isLastCard = i === setToShow.length - 1;
                 setTimeout(() => {
-                    getCell(c).style.border = "10px solid green";
+                    getCell(c).style.borderColor = "green";
                 }, i * 100);
                 setTimeout(() => {
                     if (!selected.includes(c)) {
-                        getCell(c).style.border = `1px solid ${darkMode ? "var(--dark-cell-border)" : "var(--cell-border)"}`;
+                        getCell(c).style.borderColor = darkMode ? "var(--dark-cell-bg)" : "var(--cell-border)";
                     } else {
-                        getCell(c).style.border = "10px solid #0084ffff";
+                        getCell(c).style.borderColor = "#0084ff";
                     }
                     if (isLastCard) {
                         disableButtons(false);
@@ -628,11 +662,11 @@ function showHint() {
     revealDarkCards([hintedCellIndex])
     showMessage(`There ${sets.length !== 1 ? "are" : "is"} ${sets.length} set${sets.length !== 1 ? "s" : ""}.`, "rgb(0, 38, 255)", 2000)
     if (isDark()) return;
-    getCell(hintedCellIndex).style.border = "10px solid orange";
+    getCell(hintedCellIndex).style.borderColor = "orange";
     setTimeout(() => {
-        if (!selected.includes(sets[setShowerIndex][setHintIndex])) getCell(sets[setShowerIndex][setHintIndex]).style.border = `1px solid ${darkMode ? "var(--dark-cell-border)" : "var(--cell-border)"}`;
+        if (!selected.includes(sets[setShowerIndex][setHintIndex])) getCell(sets[setShowerIndex][setHintIndex]).style.borderColor = darkMode ? "var(--dark-cell-bg)" : "var(--cell-border)";
         else {
-            getCell(sets[setShowerIndex][setHintIndex]).style.border = "10px solid #0084ffff";
+            getCell(sets[setShowerIndex][setHintIndex]).style.borderColor = "#0084ff";
         }
         setScreenDimmed(false);
     }, 1500);
@@ -640,7 +674,7 @@ function showHint() {
 
 function deselectCells() {
     selected.forEach(c => {
-        getCell(c).style.border = `1px solid ${darkMode ? "var(--dark-cell-border)" : "var(--cell-border)"}`;
+        getCell(c).style.borderColor = darkMode ? "var(--dark-cell-bg)" : "var(--cell-border)";
     })
     selected = []
 }
@@ -1381,6 +1415,51 @@ function disableButtons(disabled) {
     })
 }
 
+function setupSolveLongPress() {
+    const solveButton = document.getElementById("solve")
+    let holdTimer = null
+    let longPressTriggered = false
+
+    const clearHoldTimer = () => {
+        if (holdTimer !== null) {
+            clearTimeout(holdTimer)
+            holdTimer = null
+        }
+    }
+
+    solveButton.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 || solveButton.disabled) return
+        clearHoldTimer()
+        longPressTriggered = false
+        holdTimer = setTimeout(() => {
+            holdTimer = null
+            longPressTriggered = true
+            showSets({ shiftKey: true })
+        }, 650)
+    })
+
+    solveButton.addEventListener("pointerup", clearHoldTimer)
+    solveButton.addEventListener("pointerleave", clearHoldTimer)
+    solveButton.addEventListener("pointercancel", clearHoldTimer)
+    solveButton.addEventListener("contextmenu", (event) => event.preventDefault())
+    solveButton.addEventListener("dragstart", (event) => event.preventDefault())
+    solveButton.addEventListener("click", (event) => {
+        if (!longPressTriggered) return
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        longPressTriggered = false
+    }, true)
+
+    document.addEventListener("pointerup", () => {
+        clearHoldTimer()
+        if (longPressTriggered) setTimeout(() => { longPressTriggered = false }, 0)
+    })
+    document.addEventListener("pointercancel", () => {
+        clearHoldTimer()
+        longPressTriggered = false
+    })
+}
+
 let assistanceOverlay = null;
 let assistanceMask = null;
 let assistanceCutouts = [];
@@ -1597,5 +1676,6 @@ function changeMode(mode) {
     updateTextOnlyMode(mode === 'textonly');
 }
 
+setupSolveLongPress()
 startup()
 applyAltToAllCardImages()
