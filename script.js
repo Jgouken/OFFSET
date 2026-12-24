@@ -1525,7 +1525,9 @@ function setScreenDimmed(dimmed, highlightedCellIndexes = []) {
             } else {
                 assistanceOverlay.classList.add("is-visible");
             }
-            assistanceOverlay.setAttribute("viewBox", `0 0 ${window.innerWidth} ${window.innerHeight}`);
+            const overlayRect = assistanceOverlay.getBoundingClientRect();
+            assistanceOverlay.setAttribute("viewBox", `0 0 ${overlayRect.width} ${overlayRect.height}`);
+            assistanceOverlay.setAttribute("preserveAspectRatio", "none");
             rects.forEach((rect, index) => {
                 let cutout = assistanceCutouts[index];
                 if (!cutout) {
@@ -1537,8 +1539,8 @@ function setScreenDimmed(dimmed, highlightedCellIndexes = []) {
                     assistanceMask.appendChild(cutout);
                     assistanceCutouts.push(cutout);
                 }
-                cutout.setAttribute("x", `${rect.left}`);
-                cutout.setAttribute("y", `${rect.top}`);
+                cutout.setAttribute("x", `${rect.left - overlayRect.left}`);
+                cutout.setAttribute("y", `${rect.top - overlayRect.top}`);
                 cutout.setAttribute("width", `${rect.width}`);
                 cutout.setAttribute("height", `${rect.height}`);
             });
